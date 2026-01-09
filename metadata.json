@@ -1,0 +1,7 @@
+{
+  "name": "VisionPlate Pro - AI ANPR System",
+  "description": "A high-performance Automatic Number Plate Recognition (ANPR) dashboard that integrates Gemini Vision for web-based detection and provides complete Python/YOLOv8 implementations for backend deployment.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
