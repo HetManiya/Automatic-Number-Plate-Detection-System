@@ -1,13 +1,15 @@
 
-import React, { useState, useRef } from 'react';
-import { Detection } from '../types';
+import React, { useState, useRef, useEffect } from 'react';
+import { Detection, SystemStatus, Notification } from '../types';
 import { GeminiService } from '../services/geminiService';
 
 interface ImageUploadProps {
   onDetection: (det: Detection) => void;
+  onStatusChange: (status: SystemStatus) => void;
+  onNotify: (message: string, type: Notification['type']) => string;
 }
 
-const ImageUpload: React.FC<ImageUploadProps> = ({ onDetection }) => {
+const ImageUpload: React.FC<ImageUploadProps> = ({ onDetection, onStatusChange, onNotify }) => {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -15,13 +17,29 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ onDetection }) => {
   
   const gemini = new GeminiService();
 
+  useEffect(() => {
+    return () => onStatusChange(SystemStatus.IDLE);
+  }, []);
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // 10MB limit check (10 * 1024 * 1024 bytes)
+      const MAX_FILE_SIZE = 10 * 1024 * 1024;
+      
+      if (file.size > MAX_FILE_SIZE) {
+        onNotify(`File is too large (${(file.size / (1024 * 1024)).toFixed(2)}MB). Maximum size allowed is 10MB.`, 'error');
+        if (fileInputRef.current) {
+          fileInputRef.current.value = ''; // Reset input so user can try again
+        }
+        return;
+      }
+
       const reader = new FileReader();
       reader.onloadend = () => {
         setSelectedImage(reader.result as string);
         setResult(null);
+        onStatusChange(SystemStatus.IDLE);
       };
       reader.readAsDataURL(file);
     }
@@ -31,22 +49,35 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ onDetection }) => {
     if (!selectedImage) return;
     
     setAnalyzing(true);
-    const base64 = selectedImage.split(',')[1];
-    const data = await gemini.analyzeFrame(base64);
+    onStatusChange(SystemStatus.PROCESSING);
+    onNotify('Initiating Vision Engine for high-precision scan...', 'progress');
     
-    setResult(data);
-    setAnalyzing(false);
+    try {
+      const base64 = selectedImage.split(',')[1];
+      const data = await gemini.analyzeFrame(base64);
+      
+      setResult(data);
+      setAnalyzing(false);
+      onStatusChange(SystemStatus.IDLE);
 
-    if (data.plate && data.plate !== "NONE") {
-      onDetection({
-        id: Math.random().toString(36).substr(2, 9),
-        timestamp: new Date().toISOString(),
-        plate: data.plate,
-        confidence: data.confidence,
-        vehicleType: data.vehicleType,
-        imageUrl: selectedImage,
-        location: data.box
-      });
+      if (data.plate && data.plate !== "NONE") {
+        onDetection({
+          id: Math.random().toString(36).substr(2, 9),
+          timestamp: new Date().toISOString(),
+          plate: data.plate,
+          confidence: data.confidence,
+          vehicleType: data.vehicleType,
+          imageUrl: selectedImage,
+          location: data.box
+        });
+      } else {
+        onNotify('No license plate detected in image.', 'info');
+      }
+    } catch (err) {
+      console.error(err);
+      setAnalyzing(false);
+      onStatusChange(SystemStatus.ERROR);
+      onNotify('Processing failed. Please try again.', 'error');
     }
   };
 

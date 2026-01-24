@@ -17,6 +17,19 @@ export enum ViewMode {
   LOGS = 'LOGS'
 }
 
+export enum SystemStatus {
+  IDLE = 'IDLE',
+  SCANNING = 'SCANNING',
+  PROCESSING = 'PROCESSING',
+  ERROR = 'ERROR'
+}
+
+export interface Notification {
+  id: string;
+  message: string;
+  type: 'success' | 'info' | 'error' | 'progress';
+}
+
 export interface PythonCodeSnippet {
   title: string;
   language: string;

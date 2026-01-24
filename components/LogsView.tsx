@@ -33,6 +33,15 @@ const LogsView: React.FC<LogsViewProps> = ({ detections, onClear }) => {
     document.body.removeChild(link);
   };
 
+  const downloadImage = (dataUrl: string, plate: string) => {
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = `plate_${plate}_${new Date().getTime()}.jpg`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -67,7 +76,7 @@ const LogsView: React.FC<LogsViewProps> = ({ detections, onClear }) => {
                 <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Plate Number</th>
                 <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Confidence</th>
                 <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Category</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Status</th>
+                <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800">
@@ -103,9 +112,22 @@ const LogsView: React.FC<LogsViewProps> = ({ detections, onClear }) => {
                     {det.vehicleType || 'Unknown'}
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                      VERIFIED
-                    </span>
+                    <div className="flex items-center justify-end space-x-2">
+                      {det.imageUrl && (
+                        <button
+                          onClick={() => downloadImage(det.imageUrl!, det.plate)}
+                          className="p-2 bg-slate-800 hover:bg-blue-500/20 text-blue-400 rounded-lg transition-colors border border-slate-700"
+                          title="Download Captured Frame"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                        </button>
+                      )}
+                      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                        VERIFIED
+                      </span>
+                    </div>
                   </td>
                 </tr>
               ))}

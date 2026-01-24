@@ -4,15 +4,16 @@ import React from 'react';
 export const APP_CONFIG = {
   MODEL_NAME: 'gemini-3-flash-preview',
   SYSTEM_PROMPT: `You are an expert ANPR (Automatic Number Plate Recognition) system. 
-  Analyze the provided image frame. 
-  Identify the most prominent vehicle license plate.
-  Return a JSON object containing:
-  - plate: The alphanumeric text of the license plate.
+  Analyze the provided image frame and identify ALL visible vehicle license plates. 
+  
+  For each plate found, extract:
+  - plate: The alphanumeric text.
   - confidence: A value between 0 and 1.
   - vehicleType: Type of vehicle (Car, Truck, Motorcycle, etc).
   - box: [ymin, xmin, ymax, xmax] coordinates (0-1000 scale).
   
-  If no plate is found, return {"plate": "NONE", "confidence": 0}.
+  Return a JSON object with a 'detections' array.
+  If no plates are found, return {"detections": []}.
   Always respond in valid JSON format only.`
 };
 
