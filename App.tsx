@@ -18,9 +18,14 @@ const App: React.FC = () => {
 
   // Load detections from localStorage on mount
   useEffect(() => {
-    const saved = localStorage.getItem('anpr_logs');
-    if (saved) {
-      setDetections(JSON.parse(saved));
+    try {
+      const saved = localStorage.getItem('anpr_logs');
+      if (saved) {
+        setDetections(JSON.parse(saved));
+      }
+    } catch (e) {
+      console.error('Failed to parse logs from localStorage', e);
+      localStorage.removeItem('anpr_logs');
     }
   }, []);
 

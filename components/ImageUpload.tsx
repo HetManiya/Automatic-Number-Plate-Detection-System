@@ -56,19 +56,21 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ onDetection, onStatusChange, 
       const base64 = selectedImage.split(',')[1];
       const data = await gemini.analyzeFrame(base64);
       
-      setResult(data);
+      const firstDetection = data.detections && data.detections.length > 0 ? data.detections[0] : null;
+      
+      setResult(firstDetection || { plate: "NONE", confidence: 0, vehicleType: "Unknown" });
       setAnalyzing(false);
       onStatusChange(SystemStatus.IDLE);
 
-      if (data.plate && data.plate !== "NONE") {
+      if (firstDetection && firstDetection.plate && firstDetection.plate !== "NONE") {
         onDetection({
           id: Math.random().toString(36).substr(2, 9),
           timestamp: new Date().toISOString(),
-          plate: data.plate,
-          confidence: data.confidence,
-          vehicleType: data.vehicleType,
+          plate: firstDetection.plate,
+          confidence: firstDetection.confidence,
+          vehicleType: firstDetection.vehicleType,
           imageUrl: selectedImage,
-          location: data.box
+          location: firstDetection.box
         });
       } else {
         onNotify('No license plate detected in image.', 'info');
